@@ -1,0 +1,120 @@
+import { PERMISSIONS, PERMISSION_GROUPS, type Permission } from "./permissions";
+
+export const ROLES = {
+  SUPER_ADMIN: "super_admin",
+  ADMIN: "admin",
+  MANAGER: "manager",
+  OPERATOR: "operator",
+  VIEWER: "viewer",
+} as const;
+
+export type Role = (typeof ROLES)[keyof typeof ROLES];
+
+export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
+  [ROLES.SUPER_ADMIN]: [
+    // All permissions
+    ...PERMISSION_GROUPS.USER_MANAGEMENT,
+    ...PERMISSION_GROUPS.PERMISSION_MANAGEMENT,
+    ...PERMISSION_GROUPS.LOCATION_MANAGEMENT,
+    ...PERMISSION_GROUPS.ROUTE_MANAGEMENT,
+    ...PERMISSION_GROUPS.DRIVER_MANAGEMENT,
+    ...PERMISSION_GROUPS.TRIP_MANAGEMENT,
+    ...PERMISSION_GROUPS.BOOKING_MANAGEMENT,
+    ...PERMISSION_GROUPS.PAYMENT_MANAGEMENT,
+    ...PERMISSION_GROUPS.NOTIFICATION_MANAGEMENT,
+    ...PERMISSION_GROUPS.ANALYTICS,
+  ],
+
+  [ROLES.ADMIN]: [
+    // Most permissions except permission management
+    ...PERMISSION_GROUPS.USER_MANAGEMENT,
+    ...PERMISSION_GROUPS.LOCATION_MANAGEMENT,
+    ...PERMISSION_GROUPS.ROUTE_MANAGEMENT,
+    ...PERMISSION_GROUPS.DRIVER_MANAGEMENT,
+    ...PERMISSION_GROUPS.TRIP_MANAGEMENT,
+    ...PERMISSION_GROUPS.BOOKING_MANAGEMENT,
+    ...PERMISSION_GROUPS.PAYMENT_MANAGEMENT,
+    ...PERMISSION_GROUPS.NOTIFICATION_MANAGEMENT,
+    ...PERMISSION_GROUPS.ANALYTICS,
+  ],
+
+  [ROLES.MANAGER]: [
+    // Operational management permissions
+    PERMISSIONS.USER_READ,
+    PERMISSIONS.USER_UPDATE,
+    ...PERMISSION_GROUPS.LOCATION_MANAGEMENT,
+    ...PERMISSION_GROUPS.ROUTE_MANAGEMENT,
+    ...PERMISSION_GROUPS.DRIVER_MANAGEMENT,
+    ...PERMISSION_GROUPS.TRIP_MANAGEMENT,
+    ...PERMISSION_GROUPS.BOOKING_MANAGEMENT,
+    ...PERMISSION_GROUPS.PAYMENT_MANAGEMENT,
+    PERMISSIONS.NOTIFICATION_READ,
+    PERMISSIONS.NOTIFICATION_SEND,
+    ...PERMISSION_GROUPS.ANALYTICS,
+  ],
+
+  [ROLES.OPERATOR]: [
+    // Basic operational permissions
+    PERMISSIONS.USER_READ,
+    PERMISSIONS.LOCATION_READ,
+    PERMISSIONS.ROUTE_READ,
+    PERMISSIONS.DRIVER_READ,
+    PERMISSIONS.TRIP_READ,
+    PERMISSIONS.TRIP_UPDATE,
+    PERMISSIONS.TRIP_CANCEL,
+    PERMISSIONS.BOOKING_READ,
+    PERMISSIONS.BOOKING_UPDATE,
+    PERMISSIONS.BOOKING_CANCEL,
+    PERMISSIONS.PAYMENT_READ,
+    PERMISSIONS.NOTIFICATION_READ,
+    PERMISSIONS.ANALYTICS_READ,
+  ],
+
+  [ROLES.VIEWER]: [
+    // Read-only permissions
+    PERMISSIONS.USER_READ,
+    PERMISSIONS.PERMISSION_READ,
+    PERMISSIONS.LOCATION_READ,
+    PERMISSIONS.ROUTE_READ,
+    PERMISSIONS.DRIVER_READ,
+    PERMISSIONS.TRIP_READ,
+    PERMISSIONS.BOOKING_READ,
+    PERMISSIONS.PAYMENT_READ,
+    PERMISSIONS.NOTIFICATION_READ,
+    PERMISSIONS.ANALYTICS_READ,
+  ],
+};
+
+export const ROLE_HIERARCHY: Record<Role, number> = {
+  [ROLES.SUPER_ADMIN]: 5,
+  [ROLES.ADMIN]: 4,
+  [ROLES.MANAGER]: 3,
+  [ROLES.OPERATOR]: 2,
+  [ROLES.VIEWER]: 1,
+};
+
+export const ROLE_LABELS: Record<Role, string> = {
+  [ROLES.SUPER_ADMIN]: "Super Admin",
+  [ROLES.ADMIN]: "Admin",
+  [ROLES.MANAGER]: "Manager",
+  [ROLES.OPERATOR]: "Operator",
+  [ROLES.VIEWER]: "Viewer",
+};
+
+export function getRolePermissions(role: Role): Permission[] {
+  return ROLE_PERMISSIONS[role] || [];
+}
+
+export function hasRoleHierarchy(userRole: Role, requiredRole: Role): boolean {
+  return ROLE_HIERARCHY[userRole] >= ROLE_HIERARCHY[requiredRole];
+}
+
+export function getAllPermissionsForRoles(roles: Role[]): Permission[] {
+  const permissions = new Set<Permission>();
+  roles.forEach((role) => {
+    ROLE_PERMISSIONS[role]?.forEach((permission) =>
+      permissions.add(permission)
+    );
+  });
+  return Array.from(permissions);
+}
